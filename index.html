@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lamborghini Presentation</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #111;
+      overflow: hidden;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .deck {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* One stage holds both slides. Switching state morphs every element.
+       Elements start off-stage (clipped by overflow: hidden) and travel in. */
+    .stage {
+      position: relative;
+      width: min(100vw, 177.78vh);
+      aspect-ratio: 16 / 9;
+      container-type: size;
+      overflow: hidden;
+      background: #e0590c; /* orange border around the panel */
+    }
+
+    /* Panel covers the whole slide in state 1; in state 2 it shrinks inward,
+       leaving an orange outline along all four outer edges with a shadow. */
+    .panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 0;
+      background: radial-gradient(ellipse at 50% 45%, #fffdfb 0%, #f1ebe6 100%);
+      box-shadow: none;
+      transition: all 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 0;
+    }
+
+    /* Car rides in from the left edge */
+    .car {
+      position: absolute;
+      left: 50%;
+      top: 62%;
+      width: 88cqw;
+      height: auto;
+      /* natural paint; thin black outline on the sides and underneath only */
+      filter: drop-shadow(0.12cqw 0 0 #000) drop-shadow(-0.12cqw 0 0 #000) drop-shadow(0 0.12cqw 0 #000);
+      transform: translate(-150cqw, -50%);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 3;
+    }
+
+    /* Big text slides up from the bottom edge */
+    .big {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 22%;
+      margin: 0;
+      scale: 1 1.45;
+      text-align: center;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-weight: 900;
+      font-size: 10.6cqw;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+      /* gradient fill + shadows so the text is not flat */
+      background: linear-gradient(180deg, #f47a22 0%, #e0590c 55%, #b8430a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 0.6cqw rgba(160, 50, 0, 0.55)) drop-shadow(0 0 2.4cqw rgba(170, 60, 0, 0.4));
+      white-space: nowrap;
+      transform: translateY(90cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 2; /* below the car so the car overlaps the bottom of the letters */
+    }
+
+    /* Logo drops in from above the top edge */
+    .logo {
+      position: absolute;
+      top: 4cqh;
+      left: 50%;
+      width: 22cqw;
+      height: auto;
+      filter: drop-shadow(0 0 1.2cqw rgba(150, 50, 0, 0.35));
+      transform: translate(-50%, -60cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 4;
+    }
+
+    /* Bull emblem sits left of the wordmark and shares its motion */
+    .bull {
+      position: absolute;
+      top: 10cqh;
+      left: 50%;
+      width: 5.6cqw;
+      height: auto;
+      filter: drop-shadow(0 0 1cqw rgba(150, 50, 0, 0.35));
+      transform: translate(-50%, -60cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 4;
+    }
+
+    /* Slide 2 state: the morph target */
+    .stage.s2 .panel {
+      top: 2.2cqw;
+      right: 2.2cqw;
+      bottom: 2.2cqw;
+      left: 2.2cqw;
+      border-radius: 4cqw;
+      box-shadow: 0 0 4cqw rgba(224, 89, 12, 0.5), inset 0 0 1.6cqw rgba(224, 89, 12, 0.3);
+    }
+
+    /* All three elements share one timing and no delays, so they arrive together */
+    .stage.s2 .car,
+    .stage.s2 .big,
+    .stage.s2 .logo,
+    .stage.s2 .bull {
+      transition-delay: 0s;
+    }
+
+    .stage.s2 .car {
+      transform: translate(-50%, -50%);
+    }
+
+    .stage.s2 .big {
+      transform: translateY(0);
+    }
+
+    .stage.s2 .bull {
+      transform: translate(-50%, 0);
+    }
+
+    .stage.s2 .logo {
+      transform: translate(-50%, 0);
+    }
+
+    /* Soft circle behind the top view; grows from nothing on slide 3 */
+    .halo {
+      position: absolute;
+      left: 78%;
+      top: 56%;
+      width: 30cqw;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 110, 20, 0.6) 0%, rgba(255, 110, 20, 0.4) 55%, rgba(255, 110, 20, 0) 72%);
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Top view rises from the bottom edge into the right middle */
+    .topview {
+      position: absolute;
+      top: 56%;
+      left: 78%;
+      width: 22cqw;
+      height: auto;
+      filter: drop-shadow(0 0 1cqw rgba(150, 50, 0, 0.3));
+      transform: translate(-50%, 110cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 3;
+    }
+
+    /* Mission text, black, on the left */
+    .mission {
+      position: absolute;
+      left: 6cqw;
+      top: 34cqh;
+      width: 36cqw;
+      margin: 0;
+      color: #000;
+      font-size: 1.9cqw;
+      line-height: 1.55;
+      opacity: 0;
+      transform: translateY(4cqh);
+      transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 2;
+    }
+
+    /* Slide 3 state: title, logo and bull shrink right; side car exits right;
+       top view rises into the right middle; mission text fades in */
+    .stage.s3 .car {
+      transform: translate(calc(-50% + 150cqw), -50%);
+    }
+
+    .stage.s3 .big {
+      transform: translate(-29cqw, -6cqh) scale(0.35);
+    }
+
+    .stage.s3 .logo {
+      transform: translate(calc(-50% - 28cqw), 2cqh) scale(0.5);
+    }
+
+    .stage.s3 .bull {
+      transform: translate(calc(-50% - 28cqw), -2cqh) scale(0.5);
+    }
+
+    .stage.s3 .topview {
+      transform: translate(-50%, -50%);
+    }
+
+    .stage.s3 .halo {
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .stage.s3 .mission {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Second text block under the mission, black, on the left */
+    .represents {
+      position: absolute;
+      left: 6cqw;
+      top: 71.5%;
+      width: 40cqw;
+      margin: 0;
+      color: #000;
+      opacity: 0;
+      transform: translateY(4cqh);
+      transition: opacity 1.2s ease 0.3s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+      z-index: 2;
+    }
+
+    .represents h2 {
+      margin: 0 0 0.6cqw;
+      font-size: 1.9cqw;
+      font-weight: 700;
+      color: #000;
+    }
+
+    .represents p {
+      margin: 0;
+      font-size: 1.5cqw;
+      line-height: 1.5;
+    }
+
+    .stage.s3 .represents {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Slide 4: top view exits upward; photos and stripes come in from the right */
+    .stage.s4 .topview {
+      transform: translate(-50%, -150cqh);
+    }
+
+    .stage.s4 .halo {
+      transform: translate(-50%, -50%) scale(0);
+    }
+
+    /* Slide 4: no orange outline on the right; the panel runs to the stage edge */
+    .stage.s4 .panel {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    /* Slide 4 drops the logo, bull and title so the left block can take the full height */
+    .stage.s4 .logo,
+    .stage.s4 .bull,
+    .stage.s4 .big {
+      opacity: 0;
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease;
+    }
+
+    .stage.s4 .mission,
+    .stage.s4 .represents {
+      opacity: 0;
+      transform: translateY(-4cqh);
+    }
+
+    /* Orange rectangle with white CHANGES heading and white text */
+    .changes {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 46cqw;
+      padding: 5cqh 3.4cqw;
+      box-sizing: border-box;
+      background: #e0590c;
+      color: #fff;
+      box-shadow: 0 1cqw 2.4cqw rgba(160, 50, 0, 0.35);
+      opacity: 0;
+      transform: translateX(-30cqw);
+      transition: opacity 1.2s ease 0.3s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+      z-index: 2;
+    }
+
+    .changes h2 {
+      margin: 0 0 1.2cqw;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-size: 5.4cqw;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+
+    .changes p {
+      margin: 0 0 3.6cqh;
+      font-family: "Bahnschrift", "Segoe UI", Arial, sans-serif;
+      font-size: 1.5cqw;
+      line-height: 1.5;
+      color: #fff;
+    }
+
+    .stage.s4 .changes {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Three darker diagonal strips on the right edge */
+    .stripes {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 28cqw;
+      overflow: hidden;
+      transform: translateX(40cqw);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s;
+      z-index: 1;
+    }
+
+    .stripes span {
+      position: absolute;
+      top: -10%;
+      height: 120%;
+      width: 2.4cqw;
+      transform: skewX(-22deg);
+    }
+
+    .stripes span:nth-child(1) { left: 14cqw; background: #c44b0d; }
+    .stripes span:nth-child(2) { left: 19.5cqw; background: #b04009; }
+    .stripes span:nth-child(3) { left: 25cqw; background: #963607; }
+
+    .stage.s4 .stripes {
+      transform: translateX(0);
+    }
+
+    /* Lamborghini 1 sits in front (layer 1); Urus sits behind (layer 2) */
+    .photo {
+      position: absolute;
+      height: auto;
+      filter: drop-shadow(0 1cqw 1.4cqw rgba(0, 0, 0, 0.3));
+      transform: translate(calc(-50% + 130cqw), -50%);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .photo-urus {
+      left: 82cqw;
+      top: 40cqh;
+      width: 30cqw;
+      z-index: 2;
+      transition-delay: 0.1s;
+    }
+
+    .photo-1 {
+      left: 70cqw;
+      top: 60cqh;
+      width: 36cqw;
+      z-index: 3;
+      transition-delay: 0.25s;
+    }
+
+    .stage.s4 .photo {
+      transform: translate(-50%, -50%);
+    }
+
+    /* Slide 5: the old elements slide out to the left; the strips move right */
+    .stage.s5 .car { transform: translate(-160cqw, -50%); }
+    .stage.s5 .big { transform: translate(-150cqw, -6cqh) scale(0.35); }
+    .stage.s5 .logo { opacity: 0; }
+
+    /* Slide 5 shows the Lamborghini shield at top left */
+    .brand-mark {
+      position: absolute;
+      left: 2.5cqw;
+      top: 2cqh;
+      width: 10cqw;
+      height: auto;
+      opacity: 0;
+      transition: opacity 1.2s ease 0.6s;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .stage.s5 .brand-mark { opacity: 1; }
+    .stage.s5 .bull { transform: translate(calc(-50% - 150cqw), -2cqh) scale(0.5); }
+    .stage.s5 .topview { transform: translate(calc(-50% - 150cqw), -50%); }
+    .stage.s5 .mission,
+    .stage.s5 .represents,
+    .stage.s5 .changes { opacity: 0; transform: translateX(-150cqw); }
+    .stage.s5 .photo { transform: translate(calc(-50% - 150cqw), -50%); }
+
+    /* Ferruccio slide: orange triangle, photo, vertical name, two text blocks, small strips */
+    .fer-tri {
+      position: absolute;
+      left: 31cqw;
+      top: 8cqh;
+      width: 35cqw;
+      height: 92cqh;
+      background: #e0590c;
+      transform: translate(0, 110cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 2;
+    }
+
+    .fer-photo {
+      position: absolute;
+      left: 31cqw;
+      top: 8cqh;
+      height: 92cqh;
+      width: auto;
+      transform: translate(0, 110cqh);
+      transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s;
+      z-index: 3;
+    }
+
+    .fer-name {
+      position: absolute;
+      left: 23.5cqw;
+      top: 8cqh;
+      margin: 0;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: "Arial Black", Arial, sans-serif;
+      font-weight: 900;
+      font-size: 8cqw;
+      line-height: 1.05;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #f47a22 0%, #e0590c 55%, #b8430a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0;
+      translate: -30cqw 0;
+      transition: opacity 1.2s ease 0.3s, translate 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s;
+      z-index: 4;
+    }
+
+    .fer-left,
+    .fer-right {
+      position: absolute;
+      top: 36cqh;
+      margin: 0;
+      font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+      color: #111;
+      opacity: 0;
+      transition: opacity 1.2s ease 0.45s, translate 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s;
+      z-index: 4;
+    }
+
+    .fer-left {
+      top: 42cqh;
+      left: 4cqw;
+      width: 17cqw;
+      font-size: 1.3cqw;
+      line-height: 1.5;
+      translate: -30cqw 0;
+    }
+
+    .fer-right {
+      top: 13cqh;
+      left: 4cqw;
+      width: 17cqw;
+      font-size: 1.5cqw;
+      line-height: 1.4;
+      text-align: left;
+      translate: 30cqw 0;
+    }
+
+    /* Thin diagonal bands at the bottom right, rising to the upper right like the reference */
+    .fer-stripes {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 32cqw;
+      height: 91cqh;
+      overflow: hidden;
+      opacity: 0;
+      transform: translate(30cqw, 0);
+      transition: opacity 1.2s ease 0.5s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
+      z-index: 2;
+    }
+
+    .stage.s5 .panel { left: 0; }
+    .stage.s5 .fer-tri { transform: translate(0, 0); }
+    .stage.s5 .fer-photo { transform: translate(0, 0); }
+    .stage.s5 .fer-name,
+    .stage.s5 .fer-left,
+    .stage.s5 .fer-right { opacity: 1; translate: 0 0; }
+    .stage.s5 .fer-stripes { opacity: 1; transform: translate(0, 0); }
+    .stage.s5 .stripes { opacity: 0; transform: translateX(40cqw); }
+
+    /* Controls */
+    .btn {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease;
+      z-index: 10;
+    }
+
+    .btn:hover { background: rgba(0, 0, 0, 0.8); }
+    .btn:disabled { opacity: 0.3; cursor: default; }
+    .btn svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    #prev { left: 2vw; bottom: 2vh; }
+    #next { right: 2vw; bottom: 2vh; }
+    #fs   { right: 2vw; top: 2vh; width: 40px; height: 40px; }
+
+    .counter {
+      position: fixed;
+      top: 2vh;
+      left: 2vw;
+      color: #fff;
+      font-size: 14px;
+      opacity: 0.7;
+      z-index: 10;
+      user-select: none;
+    }
+    /* Slide 6: slide 5 leftovers slide out left; orange frame returns */
+    .stage.s6 .panel {
+      top: 2.2cqw;
+      right: 2.2cqw;
+      bottom: 2.2cqw;
+      left: 2.2cqw;
+      border-radius: 4cqw;
+      box-shadow: 0 0 4cqw rgba(224, 89, 12, 0.5), inset 0 0 1.6cqw rgba(224, 89, 12, 0.3);
+    }
+    .stage.s6 .changes { transform: translateX(-30cqw); opacity: 0; }
+    .stage.s6 .photo { transform: translate(calc(-50% - 150cqw), -50%); }
+    .stage.s6 .stripes { transform: translateX(40cqw); }
+
+    .s6-glow {
+      position: absolute;
+      left: 20cqw;
+      top: 46cqh;
+      width: 36cqw;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 110, 20, 0.55) 0%, rgba(255, 110, 20, 0.25) 50%, rgba(255, 110, 20, 0) 70%);
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .stage.s6 .s6-glow { transform: translate(-50%, -50%) scale(1); }
+
+    .s6-title {
+      position: absolute;
+      left: 6cqw;
+      top: 6cqh;
+      margin: 0;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-weight: 900;
+      font-size: 3.8cqw;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      background: linear-gradient(180deg, #f47a22 0%, #e0590c 55%, #b8430a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      opacity: 0;
+      transform: translateY(-6cqh);
+      transition: opacity 1s ease 0.2s, transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s;
+      z-index: 6;
+    }
+    .stage.s6 .s6-title { opacity: 1; transform: translateY(0); }
+
+    .s6-crest {
+      position: absolute;
+      left: 7cqw;
+      top: 20cqh;
+      width: 25cqw;
+      height: auto;
+      filter: drop-shadow(0 1cqw 1.6cqw rgba(150, 50, 0, 0.35));
+      opacity: 0;
+      transform: translateX(-30cqw);
+      transition: opacity 1s ease 0.2s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s;
+      z-index: 5;
+    }
+    .stage.s6 .s6-crest { opacity: 1; transform: translateX(0); }
+
+    .s6-card {
+      position: absolute;
+      box-sizing: border-box;
+      padding: 1.4cqw 1.8cqw 1.5cqw 2.2cqw;
+      background: #fffdfb;
+      border-left: 0.7cqw solid #e0590c;
+      border-radius: 1.2cqw;
+      box-shadow: 0 1cqw 2.2cqw rgba(160, 50, 0, 0.28);
+      opacity: 0;
+      transform: translateY(8cqh) rotate(var(--r, 0deg));
+      transition: opacity 0.9s ease var(--d, 0s), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0s);
+      z-index: 6;
+    }
+    .stage.s6 .s6-card { opacity: 1; transform: translateY(0) rotate(var(--r, 0deg)); }
+
+    .s6-label {
+      margin: 0 0 0.5cqw;
+      font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+      font-size: 1.1cqw;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e0590c;
+    }
+
+    .s6-value {
+      margin: 0;
+      font-family: "Arial Black", Arial, sans-serif;
+      font-weight: 900;
+      font-size: 2.1cqw;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #f47a22 0%, #e0590c 55%, #b8430a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .s6-sub {
+      margin: 0.5cqw 0 0;
+      font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+      font-size: 1.25cqw;
+      color: #111;
+    }
+
+    /* Slide 7: slide 6 leaves; red rectangle, white text, logos and footer lines come in */
+    .stage.s7 .changes,
+    .stage.s7 .photo,
+    .stage.s7 .stripes,
+    .stage.s7 .s6-title,
+    .stage.s7 .s6-crest,
+    .stage.s7 .s6-card,
+    .stage.s7 .s6-glow,
+    .stage.s7 .topview {
+      opacity: 0;
+    }
+
+    .s7-red {
+      position: absolute;
+      left: 6cqw;
+      top: 10cqh;
+      width: 88cqw;
+      height: 76cqh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      border-radius: 2.5cqw;
+      overflow: hidden;
+      opacity: 0;
+      transform: scale(0.94);
+      transition: opacity 1s ease 0.2s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s;
+      z-index: 2;
+    }
+    .stage.s7 .s7-red { opacity: 1; transform: scale(1); }
+
+    /* Orange panel with the LAMBORGHINI letters cut out (transparent) by an SVG mask */
+    .s7-red::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #e0590c;
+      -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1126 547' preserveAspectRatio='none'><defs><mask id='m'><rect width='1126' height='547' fill='white'/><text transform='translate(563 368) scale(1 3)' text-anchor='middle' font-family='Arial Black, Arial' font-weight='900' font-size='128' fill='black'>LAMBORGHINI</text></mask></defs><rect width='1126' height='547' rx='32' fill='black' mask='url(%23m)'/></svg>") center / 100% 100% no-repeat;
+      mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1126 547' preserveAspectRatio='none'><defs><mask id='m'><rect width='1126' height='547' fill='white'/><text transform='translate(563 368) scale(1 3)' text-anchor='middle' font-family='Arial Black, Arial' font-weight='900' font-size='128' fill='black'>LAMBORGHINI</text></mask></defs><rect width='1126' height='547' rx='32' fill='black' mask='url(%23m)'/></svg>") center / 100% 100% no-repeat;
+    }
+
+    .s7-shield {
+      position: absolute;
+      left: 3cqw;
+      top: 3cqh;
+      width: 6cqw;
+      height: auto;
+      opacity: 0;
+      transition: opacity 1.2s ease 0.6s;
+      z-index: 5;
+    }
+    .stage.s7 .s7-shield { opacity: 1; }
+
+    /* Bottom layer: the car, clipped to the panel, drives in from the left behind it */
+    .s7-clip {
+      position: absolute;
+      left: 6cqw;
+      top: 10cqh;
+      width: 88cqw;
+      height: 76cqh;
+      border-radius: 2.5cqw;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 1s ease 0.2s;
+      z-index: 1;
+    }
+    .stage.s7 .s7-clip { opacity: 1; }
+
+    .s7-car {
+      position: absolute;
+      left: -90cqw;
+      top: 14cqh;
+      width: 92cqw;
+      height: auto;
+      transition: left 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+    }
+    .stage.s7 .s7-car { left: 0; }
+
+    .s7-revuelto {
+      position: absolute;
+      left: 50%;
+      margin-left: -12cqw;
+      bottom: 8cqh;
+      width: 24cqw;
+      height: auto;
+      opacity: 0;
+      transform: translateY(3cqh);
+      transition: opacity 1s ease 0.5s, transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
+      z-index: 5;
+    }
+    .stage.s7 .s7-revuelto { opacity: 1; transform: translateY(0); }
+
+    .s7-foot {
+      position: absolute;
+      bottom: 3cqh;
+      margin: 0;
+      font-family: Bahnschrift, "Segoe UI", Arial, sans-serif;
+      font-size: 0.9cqw;
+      letter-spacing: 0.04em;
+      color: #fff;
+      opacity: 0;
+      transition: opacity 1s ease 0.8s;
+      z-index: 5;
+    }
+    .s7-foot.l { left: 3cqw; }
+    .s7-foot.r { right: 3cqw; }
+    .stage.s7 .s7-foot { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="stage" id="stage">
+      <div class="panel"></div>
+      <img class="logo" src="assets/lamborghini-revuelto.png" alt="Lamborghini Revuelto">
+      <img class="brand-mark" src="assets/lamborghini-logo.png" alt="Lamborghini">
+      <img class="bull" src="assets/lamborghini-bull.png" alt="Lamborghini emblem">
+      <div class="halo"></div>
+      <img class="topview" src="assets/lamborghini-top.png" alt="Lamborghini top view">
+      <p class="mission">Lamborghini builds the world's most exhilarating super sports cars, where uncompromising design, pioneering engineering and Italian craftsmanship come together. Every car is built in Sant'Agata Bolognese to deliver pure emotion on every drive.</p>
+      <div class="represents">
+        <h2>What Lamborghini Represents</h2>
+        <p>Lamborghini represents Italian luxury, performance, and a bold, pioneering spirit — symbolized by its charging bull emblem and its brand manifesto’s vision of “going beyond limits.”</p>
+      </div>
+      <div class="changes">
+        <h2>PRODUCTS</h2>
+        <p>Lamborghini’s lineup centers on three models: the Revuelto V12 plug-in hybrid supercar, the Temerario V8 plug-in hybrid supercar, and the Urus SUV. Beyond these, the company builds limited-edition models and racing cars, and sells accessories, lifestyle goods, and personalization services.</p>
+        <h2>CHANGES</h2>
+        <p>Lamborghini has moved from gasoline-only supercars to a hybrid lineup. The V12 Revuelto replaced the Aventador, the V8 hybrid Temerario replaced the Huracán, and the Urus now comes as a plug-in hybrid. Electrification has not diluted the brand’s dramatic styling, performance, or flagship V12 engine.</p>
+      </div>
+      <div class="stripes"><span></span><span></span><span></span></div>
+      <img class="photo photo-urus" src="assets/lamborghini-urus.png" alt="Lamborghini Urus">
+      <img class="photo photo-1" src="assets/lamborghini-1.png" alt="Lamborghini Huracán">
+      <h1 class="big">LAMBORGHINI</h1>
+      <img class="car" src="assets/lamborghini-car.webp" alt="Lamborghini car">
+      <div class="fer-tri"></div>
+      <img class="fer-photo" src="assets/ferruccio-lamborghini.png" alt="Ferruccio Lamborghini">
+      <h2 class="fer-name">FERRUCCIO</h2>
+      <p class="fer-left">Ferruccio Lamborghini was an Italian businessman, engineer, and mechanic. He founded Lamborghini in 1963 after becoming successful in the tractor industry. He wanted to create powerful, luxurious, and comfortable sports cars. His company produced famous models such as the Miura and the 350 GT.</p>
+      <p class="fer-right">Ferruccio Lamborghini is remembered as an ambitious innovator who helped make Italian sports cars famous around the world.</p>
+      <svg class="fer-stripes" viewBox="0 0 410 655" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="4,655 44,655 442,0 402,0" fill="#c44b0d"></polygon>
+        <polygon points="55,655 95,655 493,0 453,0" fill="#a63d08"></polygon>
+        <polygon points="106,655 146,655 544,0 504,0" fill="#7a2a06"></polygon>
+      </svg>
+      <div class="s6-glow"></div>
+      <h2 class="s6-title">LAMBORGHINI AT A GLANCE</h2>
+      <img class="s6-crest" src="assets/sant-agata.png" alt="Sant'Agata Bolognese crest">
+      <div class="s6-card" style="--r:-3deg; --d:0.4s; left:37cqw; top:24cqh; width:22cqw;">
+        <p class="s6-label">Founded</p>
+        <p class="s6-value">May 7, 1963</p>
+        <p class="s6-sub">by Ferruccio Lamborghini</p>
+      </div>
+      <div class="s6-card" style="--r:2.5deg; --d:0.55s; left:62cqw; top:19cqh; width:26cqw;">
+        <p class="s6-label">Headquarters</p>
+        <p class="s6-value">Sant'Agata Bolognese</p>
+        <p class="s6-sub">Emilia-Romagna, Italy</p>
+      </div>
+      <div class="s6-card" style="--r:-2deg; --d:0.7s; left:64cqw; top:48cqh; width:18cqw;">
+        <p class="s6-label">Area served</p>
+        <p class="s6-value">Worldwide</p>
+      </div>
+      <div class="s6-card" style="--r:2deg; --d:0.85s; left:37cqw; top:60cqh; width:21cqw;">
+        <p class="s6-label">Employees</p>
+        <p class="s6-value">3,600</p>
+      </div>
+      <div class="s6-card" style="--r:-2.5deg; --d:1s; left:62cqw; top:70cqh; width:19cqw;">
+        <p class="s6-label">Revenue</p>
+        <p class="s6-value">768 million</p>
+      </div>
+      <div class="s7-clip">
+        <img class="s7-car" src="assets/lamborghini-car.webp" alt="">
+      </div>
+      <div class="s7-red">
+        <img class="s7-shield" src="assets/lamborghini-logo.png" alt="Lamborghini">
+        <img class="s7-revuelto" src="assets/lamborghini-revuelto.png" alt="Lamborghini Revuelto">
+        <p class="s7-foot l">presentation about lamborghini created by ibrahim</p>
+        <p class="s7-foot r">created with power point and took almost 6 hours</p>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" id="prev" aria-label="Previous slide">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+  </button>
+  <button class="btn" id="next" aria-label="Next slide">
+    <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+  </button>
+  <button class="btn" id="fs" aria-label="Toggle full screen">
+    <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"></path></svg>
+  </button>
+  <div class="counter" id="counter">1 / 7</div>
+
+  <script>
+    const stage = document.getElementById('stage');
+    const prev = document.getElementById('prev');
+    const next = document.getElementById('next');
+    const fsBtn = document.getElementById('fs');
+    const counter = document.getElementById('counter');
+    const SLIDES = 7;
+    let index = 0;
+
+    function show(i) {
+      index = Math.max(0, Math.min(SLIDES - 1, i));
+      stage.classList.toggle('s2', index >= 1);
+      stage.classList.toggle('s3', index >= 2);
+      stage.classList.toggle('s4', index >= 3);
+      stage.classList.toggle('s5', index === 4);
+      stage.classList.toggle('s6', index === 5);
+      stage.classList.toggle('s7', index === 6);
+      prev.disabled = index === 0;
+      next.disabled = index === SLIDES - 1;
+      counter.textContent = (index + 1) + ' / ' + SLIDES;
+    }
+
+    prev.addEventListener('click', () => show(index - 1));
+    next.addEventListener('click', () => show(index + 1));
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen();
+      }
+    }
+    fsBtn.addEventListener('click', toggleFullscreen);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { show(index + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { show(index - 1); e.preventDefault(); }
+      else if (e.key === 'f' || e.key === 'F') { toggleFullscreen(); }
+    });
+
+    show(0);
+  </script>
+</body>
+</html>
